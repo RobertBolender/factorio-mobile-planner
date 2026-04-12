@@ -44,7 +44,7 @@ export default function App() {
       if (e.key === 's' || e.key === 'S') setMode('select');
       if (e.key === 'p' || e.key === 'P') setMode('place');
       if ((e.ctrlKey || e.metaKey) && e.key === 'v') {
-        dispatch({ type: 'PASTE', x: 25, y: 25 });
+        dispatch({ type: 'PASTE', x: 48, y: 48 });
       }
     };
     window.addEventListener('keydown', onKey);

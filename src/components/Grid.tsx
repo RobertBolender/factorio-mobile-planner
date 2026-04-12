@@ -842,7 +842,9 @@ export default function Grid({
         {mode === 'place' && '🖊 Place'}
         {mode === 'select' && '⬚ Select'}
         {mode === 'erase' && '🗑 Erase'}
-        {mode === 'place' && ' · Right-click to erase · Scroll to zoom · Alt+drag to pan'}
+        {mode === 'place' && ' · Right-click to erase · Scroll/pinch to zoom · Alt+drag to pan · R to rotate'}
+        {mode === 'select' && ' · Click/drag to select · Del to delete · Ctrl+C to copy · Arrow buttons to move'}
+        {mode === 'erase' && ' · Click to erase entities · Right-click also erases'}
       </div>
     </div>
   );
@@ -932,6 +934,7 @@ function EntityFallback({ def, rotation, w, h }: FallbackProps) {
   const bg = CATEGORY_COLORS[def.category] ?? '#333';
   const arrow = ROTATION_ARROWS[rotation] ?? '';
   const tileSize = Math.min(w, h) * CELL_SIZE;
+  const isSmall = tileSize <= CELL_SIZE; // 1×1 tile
 
   return (
     <div
@@ -950,23 +953,27 @@ function EntityFallback({ def, rotation, w, h }: FallbackProps) {
       }}
     >
       {def.rotatable && (
-        <div style={{ fontSize: Math.min(tileSize * 0.4, 28), lineHeight: 1 }}>
+        <div style={{ fontSize: Math.min(tileSize * 0.42, 28), lineHeight: 1, flexShrink: 0 }}>
           {arrow}
         </div>
       )}
-      <div
-        style={{
-          fontSize: Math.min(11, tileSize * 0.17),
-          textAlign: 'center',
-          color: 'rgba(255,255,255,0.85)',
-          lineHeight: 1.2,
-          overflow: 'hidden',
-          maxWidth: '100%',
-          wordBreak: 'break-word',
-        }}
-      >
-        {def.name}
-      </div>
+      {/* Only show name on tiles larger than 1×1 */}
+      {!isSmall && (
+        <div
+          style={{
+            fontSize: Math.min(11, tileSize * 0.15),
+            textAlign: 'center',
+            color: 'rgba(255,255,255,0.85)',
+            lineHeight: 1.2,
+            overflow: 'hidden',
+            maxWidth: '100%',
+            wordBreak: 'break-word',
+            marginTop: 2,
+          }}
+        >
+          {def.name}
+        </div>
+      )}
     </div>
   );
 }

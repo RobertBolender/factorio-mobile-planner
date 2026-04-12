@@ -130,9 +130,9 @@ export default function Toolbar({
         📋 Copy
       </ToolButton>
       <ToolButton
-        title="Paste clipboard"
+        title="Paste clipboard at center"
         disabled={!hasClipboard}
-        onClick={() => dispatch({ type: 'PASTE', x: 25, y: 25 })}
+        onClick={() => dispatch({ type: 'PASTE', x: 48, y: 48 })}
       >
         📄 Paste
       </ToolButton>
