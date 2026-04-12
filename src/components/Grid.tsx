@@ -9,6 +9,7 @@ const BELT_TIER_COLORS: Record<number, string> = {
   1: '#e8c84e', // yellow
   2: '#e84e4e', // red
   3: '#4e8ee8', // blue
+  4: '#4ee84e', // green (turbo)
 };
 
 const ROTATION_ARROWS = ['↑', '→', '↓', '←'];
