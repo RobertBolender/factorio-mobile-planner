@@ -2,8 +2,10 @@ import { useState, useCallback, useEffect } from 'react';
 import Grid from './components/Grid';
 import Sidebar from './components/Sidebar';
 import Toolbar from './components/Toolbar';
+import DesignManager from './components/DesignManager';
+import BlueprintLibrary from './components/BlueprintLibrary';
 import { AppMode, Rotation, SurfaceType } from './types';
-import { useGridState } from './hooks/useGridState';
+import { useGridState, useDesignManager, useBlueprintLibrary } from './hooks/useGridState';
 import { ENTITIES_MAP } from './data/entities';
 
 export default function App() {
@@ -13,15 +15,15 @@ export default function App() {
   const [isUndergroundInput, setIsUndergroundInput] = useState(true);
   const [mode, setMode] = useState<AppMode>('place');
   const [surfaceType, setSurfaceType] = useState<SurfaceType>('nauvis');
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-  // Mobile: detect narrow screen
-  const [isMobile, setIsMobile] = useState(() => window.innerWidth < 640);
 
-  useEffect(() => {
-    const onResize = () => setIsMobile(window.innerWidth < 640);
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
+  // Modal states
+  const [entitySearchOpen, setEntitySearchOpen] = useState(false);
+  const [designsOpen, setDesignsOpen] = useState(false);
+  const [blueprintsOpen, setBlueprintsOpen] = useState(false);
+
+  // Design manager & blueprint library
+  const designManager = useDesignManager(state, dispatch, surfaceType, setSurfaceType);
+  const blueprintLibrary = useBlueprintLibrary(state, dispatch);
 
   const handleRotate = useCallback(() => {
     setCurrentRotation((r) => ((r + 1) % 4) as Rotation);
@@ -30,9 +32,10 @@ export default function App() {
   const handleSelectEntityType = useCallback((id: string) => {
     setSelectedEntityTypeId(id);
     setMode('place');
+    setEntitySearchOpen(false); // Close search after selecting
   }, []);
 
-  // Keyboard shortcut: R to rotate, Escape to cancel, E to erase, S to select
+  // Keyboard shortcuts
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).tagName === 'INPUT') return;
@@ -40,6 +43,9 @@ export default function App() {
       if (e.key === 'Escape') {
         setSelectedEntityTypeId(null);
         setMode('select');
+        setEntitySearchOpen(false);
+        setDesignsOpen(false);
+        setBlueprintsOpen(false);
       }
       if (e.key === 'e' || e.key === 'E') setMode('erase');
       if (e.key === 's' || e.key === 'S') setMode('select');
@@ -81,25 +87,18 @@ export default function App() {
         hasSelectedUg={hasSelectedUg}
         selectedEntityName={selectedEntityDef?.name ?? null}
         dispatch={dispatch}
-        onSidebarToggle={() => setSidebarOpen((v) => !v)}
-        sidebarOpen={sidebarOpen}
+        onEntitySearchToggle={() => setEntitySearchOpen((v) => !v)}
+        entitySearchOpen={entitySearchOpen}
+        onDesignsToggle={() => setDesignsOpen((v) => !v)}
+        onBlueprintsToggle={() => setBlueprintsOpen((v) => !v)}
         totalEntities={totalEntities}
         surfaceType={surfaceType}
         onSurfaceTypeChange={setSurfaceType}
+        activeDesignName={designManager.activeDesignName}
       />
 
-      {/* Main area */}
-      <div style={{ display: 'flex', flex: 1, overflow: 'hidden', flexDirection: isMobile ? 'column' : 'row' }}>
-        {/* Desktop sidebar */}
-        {!isMobile && (
-          <Sidebar
-            selectedEntityTypeId={selectedEntityTypeId}
-            onSelectEntityType={handleSelectEntityType}
-            isOpen={sidebarOpen}
-          />
-        )}
-
-        {/* Blueprint Grid */}
+      {/* Main area: Grid fills the space */}
+      <div style={{ display: 'flex', flex: 1, overflow: 'hidden', position: 'relative' }}>
         <Grid
           state={state}
           dispatch={dispatch}
@@ -111,17 +110,68 @@ export default function App() {
           surfaceType={surfaceType}
         />
 
-        {/* Mobile bottom entity panel */}
-        {isMobile && sidebarOpen && (
-          <div style={{ height: 240, flexShrink: 0, borderTop: '1px solid #2e3040', overflow: 'hidden', display: 'flex' }}>
-            <Sidebar
-              selectedEntityTypeId={selectedEntityTypeId}
-              onSelectEntityType={handleSelectEntityType}
-              isOpen={true}
-            />
+        {/* Entity search overlay */}
+        {entitySearchOpen && (
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              zIndex: 100,
+              display: 'flex',
+              alignItems: 'flex-start',
+              justifyContent: 'center',
+              background: 'rgba(0,0,0,0.4)',
+              paddingTop: 10,
+            }}
+            onClick={(e) => { if (e.target === e.currentTarget) setEntitySearchOpen(false); }}
+          >
+            <div
+              style={{
+                width: '92%',
+                maxWidth: 360,
+                maxHeight: '70vh',
+                borderRadius: 10,
+                overflow: 'hidden',
+                border: '1px solid #3a3d48',
+                boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
+                display: 'flex',
+                flexDirection: 'column',
+              }}
+            >
+              <Sidebar
+                selectedEntityTypeId={selectedEntityTypeId}
+                onSelectEntityType={handleSelectEntityType}
+                isOpen={true}
+              />
+            </div>
           </div>
         )}
       </div>
+
+      {/* Design Manager Modal */}
+      <DesignManager
+        isOpen={designsOpen}
+        onClose={() => setDesignsOpen(false)}
+        designs={designManager.designs}
+        activeDesignId={designManager.activeDesignId}
+        onSave={designManager.saveCurrentDesign}
+        onLoad={(id) => { designManager.loadDesign(id); setDesignsOpen(false); }}
+        onNew={() => { designManager.newDesign(); setDesignsOpen(false); }}
+        onDelete={designManager.deleteDesign}
+        onRename={designManager.renameDesign}
+      />
+
+      {/* Blueprint Library Modal */}
+      <BlueprintLibrary
+        isOpen={blueprintsOpen}
+        onClose={() => setBlueprintsOpen(false)}
+        blueprints={blueprintLibrary.blueprints}
+        hasSelection={hasSelection}
+        onSaveSelection={blueprintLibrary.saveSelectionAsBlueprint}
+        onPaste={blueprintLibrary.pasteBlueprint}
+        onDelete={blueprintLibrary.deleteBlueprint}
+        onRename={blueprintLibrary.renameBlueprint}
+      />
     </div>
   );
 }
