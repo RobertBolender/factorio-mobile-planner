@@ -3,6 +3,8 @@ export type Rotation = 0 | 1 | 2 | 3;
 
 export type AppMode = 'place' | 'select' | 'erase';
 
+export type SurfaceType = 'nauvis' | 'vulcanus' | 'space-platform' | 'space';
+
 export type EntityCategory =
   | 'belts'
   | 'inserters'

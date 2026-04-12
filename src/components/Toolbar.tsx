@@ -1,5 +1,5 @@
 import React from 'react';
-import { AppMode, GridAction, Rotation } from '../types';
+import { AppMode, GridAction, Rotation, SurfaceType } from '../types';
 
 interface Props {
   mode: AppMode;
@@ -16,6 +16,8 @@ interface Props {
   onSidebarToggle: () => void;
   sidebarOpen: boolean;
   totalEntities: number;
+  surfaceType: SurfaceType;
+  onSurfaceTypeChange: (surface: SurfaceType) => void;
 }
 
 const ROTATION_LABELS = ['↑ N', '→ E', '↓ S', '← W'];
@@ -35,6 +37,8 @@ export default function Toolbar({
   onSidebarToggle,
   sidebarOpen,
   totalEntities,
+  surfaceType,
+  onSurfaceTypeChange,
 }: Props) {
   return (
     <div
@@ -194,6 +198,11 @@ export default function Toolbar({
         ✕ Clear
       </ToolButton>
 
+      <Divider />
+
+      {/* Surface type selector */}
+      <SurfaceSelector surfaceType={surfaceType} onChange={onSurfaceTypeChange} />
+
       {/* Entity count & selected entity display */}
       <div
         style={{
@@ -285,5 +294,37 @@ function Divider() {
         flexShrink: 0,
       }}
     />
+  );
+}
+
+// ─── Surface Type Selector ───────────────────────────────────────────────────
+
+const SURFACE_OPTIONS: { value: SurfaceType; label: string; emoji: string }[] = [
+  { value: 'nauvis', label: 'Nauvis', emoji: '🌿' },
+  { value: 'vulcanus', label: 'Vulcanus', emoji: '🌋' },
+  { value: 'space-platform', label: 'Platform', emoji: '🛰️' },
+  { value: 'space', label: 'Space', emoji: '✨' },
+];
+
+interface SurfaceSelectorProps {
+  surfaceType: SurfaceType;
+  onChange: (surface: SurfaceType) => void;
+}
+
+function SurfaceSelector({ surfaceType, onChange }: SurfaceSelectorProps) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+      <span style={{ fontSize: 11, color: '#888', whiteSpace: 'nowrap' }}>🗺️</span>
+      {SURFACE_OPTIONS.map((opt) => (
+        <ToolButton
+          key={opt.value}
+          title={`${opt.label} ground cover`}
+          active={surfaceType === opt.value}
+          onClick={() => onChange(opt.value)}
+        >
+          {opt.emoji}
+        </ToolButton>
+      ))}
+    </div>
   );
 }

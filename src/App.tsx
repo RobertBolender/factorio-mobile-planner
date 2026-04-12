@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect } from 'react';
 import Grid from './components/Grid';
 import Sidebar from './components/Sidebar';
 import Toolbar from './components/Toolbar';
-import { AppMode, Rotation } from './types';
+import { AppMode, Rotation, SurfaceType } from './types';
 import { useGridState } from './hooks/useGridState';
 import { ENTITIES_MAP } from './data/entities';
 
@@ -12,6 +12,7 @@ export default function App() {
   const [currentRotation, setCurrentRotation] = useState<Rotation>(0);
   const [isUndergroundInput, setIsUndergroundInput] = useState(true);
   const [mode, setMode] = useState<AppMode>('place');
+  const [surfaceType, setSurfaceType] = useState<SurfaceType>('nauvis');
   const [sidebarOpen, setSidebarOpen] = useState(true);
   // Mobile: detect narrow screen
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < 640);
@@ -83,6 +84,8 @@ export default function App() {
         onSidebarToggle={() => setSidebarOpen((v) => !v)}
         sidebarOpen={sidebarOpen}
         totalEntities={totalEntities}
+        surfaceType={surfaceType}
+        onSurfaceTypeChange={setSurfaceType}
       />
 
       {/* Main area */}
@@ -105,6 +108,7 @@ export default function App() {
           isUndergroundInput={isUndergroundInput}
           mode={mode}
           onModeChange={setMode}
+          surfaceType={surfaceType}
         />
 
         {/* Mobile bottom entity panel */}
