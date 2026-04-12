@@ -79,7 +79,7 @@ export default function DesignManager({
         <div style={{ display: 'flex', alignItems: 'center', padding: '12px 14px', borderBottom: '1px solid #2e3040', gap: 8 }}>
           <span style={{ fontSize: 16 }}>💾</span>
           <span style={{ fontSize: 14, fontWeight: 700, color: '#f4a015', flex: 1 }}>Designs</span>
-          <button onClick={onClose} style={{ fontSize: 18, color: '#888', padding: '0 4px' }}>✕</button>
+          <button onClick={onClose} aria-label="Close design manager" style={{ fontSize: 18, color: '#888', padding: '0 4px' }}>✕</button>
         </div>
 
         {/* Save / New row */}
@@ -157,7 +157,7 @@ export default function DesignManager({
                   </div>
                 </div>
               )}
-              <button onClick={() => handleStartRename(design)} title="Rename" style={{ fontSize: 12, color: '#888', padding: '2px 4px' }}>✏️</button>
+              <button onClick={() => handleStartRename(design)} title="Rename" aria-label="Rename design" style={{ fontSize: 12, color: '#888', padding: '2px 4px' }}>✏️</button>
               <button
                 onClick={() => { if (window.confirm(`Delete "${design.name}"?`)) onDelete(design.id); }}
                 title="Delete"

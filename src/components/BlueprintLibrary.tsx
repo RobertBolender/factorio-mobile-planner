@@ -78,7 +78,7 @@ export default function BlueprintLibrary({
         <div style={{ display: 'flex', alignItems: 'center', padding: '12px 14px', borderBottom: '1px solid #2e3040', gap: 8 }}>
           <span style={{ fontSize: 16 }}>📐</span>
           <span style={{ fontSize: 14, fontWeight: 700, color: '#f4a015', flex: 1 }}>Blueprint Library</span>
-          <button onClick={onClose} style={{ fontSize: 18, color: '#888', padding: '0 4px' }}>✕</button>
+          <button onClick={onClose} aria-label="Close blueprint library" style={{ fontSize: 18, color: '#888', padding: '0 4px' }}>✕</button>
         </div>
 
         {/* Save selection row */}
@@ -190,7 +190,7 @@ export default function BlueprintLibrary({
               >
                 📋 Paste
               </button>
-              <button onClick={() => handleStartRename(bp)} title="Rename" style={{ fontSize: 12, color: '#888', padding: '2px 4px' }}>✏️</button>
+              <button onClick={() => handleStartRename(bp)} title="Rename" aria-label="Rename blueprint" style={{ fontSize: 12, color: '#888', padding: '2px 4px' }}>✏️</button>
               <button
                 onClick={() => { if (window.confirm(`Delete "${bp.name}"?`)) onDelete(bp.id); }}
                 title="Delete"
