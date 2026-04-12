@@ -895,6 +895,35 @@ export const ENTITIES: EntityDefinition[] = [
     wikiImageName: 'Rail_support',
     stats: { Function: 'Supports elevated rail segments' },
   },
+  {
+    id: 'biolab',
+    name: 'Biolab',
+    width: 5, height: 5,
+    category: 'space',
+    rotatable: false,
+    wikiImageName: 'Biolab',
+    stats: { 'Research speed': '2x', 'Module slots': '4', 'Energy': '300 kW', Planet: 'Gleba' },
+  },
+  {
+    id: 'fusion-reactor',
+    name: 'Fusion Reactor',
+    width: 6, height: 6,
+    category: 'space',
+    rotatable: false,
+    connectsToFluid: true,
+    wikiImageName: 'Fusion_reactor_(building)',
+    stats: { 'Plasma output': '100 MW (base)', 'Neighbor bonus': '+100% per adjacent', Planet: 'Aquilo' },
+  },
+  {
+    id: 'fusion-generator',
+    name: 'Fusion Generator',
+    width: 3, height: 5,
+    category: 'space',
+    rotatable: true,
+    connectsToFluid: true,
+    wikiImageName: 'Fusion_generator',
+    stats: { 'Electric output': '50 MW', Function: 'Converts plasma to electricity', Planet: 'Aquilo' },
+  },
 ];
 
 export const ENTITIES_MAP: Record<string, EntityDefinition> = Object.fromEntries(
