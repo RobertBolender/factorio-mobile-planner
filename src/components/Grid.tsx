@@ -1,5 +1,5 @@
 import React, { useRef, useCallback, useEffect, useState, useMemo } from 'react';
-import { EntityDefinition, GridState, GridAction, AppMode, PlacedEntity, Rotation } from '../types';
+import { EntityDefinition, GridState, GridAction, AppMode, PlacedEntity, Rotation, SurfaceType } from '../types';
 import { ENTITIES_MAP, getEffectiveSize, getWikiImageUrl, rotationToDir } from '../data/entities';
 
 const GRID_SIZE = 100;
@@ -14,6 +14,14 @@ const BELT_TIER_COLORS: Record<number, string> = {
 
 const ROTATION_ARROWS = ['↑', '→', '↓', '←'];
 
+/** Background color and grid line colors per surface type */
+const SURFACE_STYLES: Record<SurfaceType, { bg: string; gridMajor: string; gridMinor: string }> = {
+  nauvis:           { bg: '#1a2e1a', gridMajor: 'rgba(120,180,80,0.10)',  gridMinor: 'rgba(120,180,80,0.05)' },
+  vulcanus:         { bg: '#2e1c14', gridMajor: 'rgba(200,120,60,0.10)',  gridMinor: 'rgba(200,120,60,0.05)' },
+  'space-platform': { bg: '#1a1e2e', gridMajor: 'rgba(100,140,220,0.10)', gridMinor: 'rgba(100,140,220,0.05)' },
+  space:            { bg: '#0a0a14', gridMajor: 'rgba(255,255,255,0.04)', gridMinor: 'rgba(255,255,255,0.02)' },
+};
+
 interface Props {
   state: GridState;
   dispatch: React.Dispatch<GridAction>;
@@ -22,6 +30,7 @@ interface Props {
   isUndergroundInput: boolean;
   mode: AppMode;
   onModeChange: (mode: AppMode) => void;
+  surfaceType: SurfaceType;
 }
 
 interface ViewState {
@@ -212,6 +221,7 @@ export default function Grid({
   currentRotation,
   isUndergroundInput,
   mode,
+  surfaceType,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<ViewState>(() => {
@@ -646,7 +656,7 @@ export default function Grid({
         flex: 1,
         overflow: 'hidden',
         position: 'relative',
-        background: '#16232e',
+        background: SURFACE_STYLES[surfaceType].bg,
         cursor: mode === 'erase' ? 'crosshair' : mode === 'select' ? 'default' : 'cell',
         touchAction: 'none',
       }}
@@ -669,10 +679,10 @@ export default function Grid({
           transform: `translate(${panX}px, ${panY}px) scale(${zoom})`,
           transformOrigin: '0 0',
           backgroundImage: `
-            linear-gradient(rgba(255,255,255,0.06) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(255,255,255,0.06) 1px, transparent 1px),
-            linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px)
+            linear-gradient(${SURFACE_STYLES[surfaceType].gridMajor} 1px, transparent 1px),
+            linear-gradient(90deg, ${SURFACE_STYLES[surfaceType].gridMajor} 1px, transparent 1px),
+            linear-gradient(${SURFACE_STYLES[surfaceType].gridMinor} 1px, transparent 1px),
+            linear-gradient(90deg, ${SURFACE_STYLES[surfaceType].gridMinor} 1px, transparent 1px)
           `,
           backgroundSize: `${CELL_SIZE * 10}px ${CELL_SIZE * 10}px, ${CELL_SIZE * 10}px ${CELL_SIZE * 10}px, ${CELL_SIZE}px ${CELL_SIZE}px, ${CELL_SIZE}px ${CELL_SIZE}px`,
         }}

@@ -707,7 +707,7 @@ export const ENTITIES: EntityDefinition[] = [
   {
     id: 'asteroid-collector',
     name: 'Asteroid Collector',
-    width: 5, height: 5,
+    width: 3, height: 3,
     category: 'space',
     rotatable: true,
     wikiImageName: 'Asteroid_collector',
@@ -725,7 +725,7 @@ export const ENTITIES: EntityDefinition[] = [
   {
     id: 'foundry',
     name: 'Foundry',
-    width: 4, height: 4,
+    width: 5, height: 5,
     category: 'space',
     rotatable: true,
     connectsToFluid: true,
@@ -781,7 +781,7 @@ export const ENTITIES: EntityDefinition[] = [
   {
     id: 'recycler',
     name: 'Recycler',
-    width: 3, height: 3,
+    width: 4, height: 2,
     category: 'space',
     rotatable: true,
     wikiImageName: 'Recycler',
@@ -790,7 +790,7 @@ export const ENTITIES: EntityDefinition[] = [
   {
     id: 'space-platform-hub',
     name: 'Space Platform Hub',
-    width: 5, height: 5,
+    width: 8, height: 8,
     category: 'space',
     rotatable: false,
     wikiImageName: 'Space_platform_hub',
@@ -911,7 +911,7 @@ export const ENTITIES: EntityDefinition[] = [
     category: 'space',
     rotatable: false,
     connectsToFluid: true,
-    wikiImageName: 'Fusion_reactor_(building)',
+    wikiImageName: 'Fusion_reactor',
     stats: { 'Plasma output': '100 MW (base)', 'Neighbor bonus': '+100% per adjacent', Planet: 'Aquilo' },
   },
   {
