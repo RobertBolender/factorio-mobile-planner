@@ -277,7 +277,7 @@ function EntityRow({ entity, isSelected, isHovered, onSelect, onHover, onUnhover
             width: 8,
             height: 8,
             borderRadius: '50%',
-            background: entity.tier === 1 ? '#e8c84e' : entity.tier === 2 ? '#e84e4e' : '#4e8ee8',
+            background: entity.tier === 1 ? '#e8c84e' : entity.tier === 2 ? '#e84e4e' : entity.tier === 3 ? '#4e8ee8' : '#4ee84e',
             flexShrink: 0,
           }}
         />

@@ -25,8 +25,8 @@ export interface EntityDefinition {
   height: number;
   category: EntityCategory;
   rotatable: boolean;
-  /** Belt tier for transport/underground/splitter (1=yellow,2=red,3=blue) */
-  tier?: 1 | 2 | 3;
+  /** Belt tier for transport/underground/splitter (1=yellow,2=red,3=blue,4=green/turbo) */
+  tier?: 1 | 2 | 3 | 4;
   isBelt?: boolean;
   isPipe?: boolean;
   isUnderground?: boolean;
