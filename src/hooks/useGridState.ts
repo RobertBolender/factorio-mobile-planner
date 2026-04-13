@@ -1,5 +1,5 @@
-import { useReducer, useCallback, useEffect } from 'react';
-import { GridState, GridAction, PlacedEntity, Rotation } from '../types';
+import { useReducer, useCallback, useEffect, useState } from 'react';
+import { GridState, GridAction, PlacedEntity, Rotation, SavedDesign, BlueprintEntry, SurfaceType } from '../types';
 import { ENTITIES_MAP, getEffectiveSize } from '../data/entities';
 
 const STORAGE_KEY = 'factorio-planner-v1';
@@ -330,6 +330,49 @@ function gridReducer(state: GridState, action: GridAction): GridState {
       return { ...state, placedEntities: { ...state.placedEntities, [entity.id]: updated } };
     }
 
+    case 'LOAD_STATE': {
+      let cellMap: Record<string, string> = {};
+      for (const entity of Object.values(action.placedEntities)) {
+        const def = ENTITIES_MAP[entity.entityTypeId];
+        if (!def) continue;
+        const { w, h } = getEffectiveSize(def, entity.rotation);
+        for (let dy = 0; dy < h; dy++) {
+          for (let dx = 0; dx < w; dx++) {
+            cellMap[`${entity.x + dx},${entity.y + dy}`] = entity.id;
+          }
+        }
+      }
+      return {
+        placedEntities: action.placedEntities,
+        cellMap,
+        selectedIds: new Set(),
+        clipboard: state.clipboard,
+      };
+    }
+
+    case 'PASTE_BLUEPRINT': {
+      if (!action.entities || action.entities.length === 0) return state;
+      const { x: pasteX, y: pasteY } = action;
+      let nextState = { ...state, placedEntities: { ...state.placedEntities }, cellMap: { ...state.cellMap } };
+      const newIds: string[] = [];
+
+      for (const template of action.entities) {
+        const def = ENTITIES_MAP[template.entityTypeId];
+        if (!def) continue;
+        const { w, h } = getEffectiveSize(def, template.rotation);
+        const tx = clamp(pasteX + template.x, 0, GRID_SIZE - w);
+        const ty = clamp(pasteY + template.y, 0, GRID_SIZE - h);
+        if (hasOverlap(nextState.cellMap, tx, ty, w, h)) continue;
+        const id = newId();
+        const placed: PlacedEntity = { ...template, id, x: tx, y: ty };
+        nextState.placedEntities[id] = placed;
+        nextState.cellMap = addToCellMap(nextState.cellMap, placed);
+        newIds.push(id);
+      }
+
+      return { ...nextState, selectedIds: new Set(newIds) };
+    }
+
     default:
       return state;
   }
@@ -365,4 +408,193 @@ export function useGridState() {
   );
 
   return { state, dispatch, placeEntity };
+}
+
+// ─── Design Management ───────────────────────────────────────────────────────
+
+const DESIGNS_KEY = 'factorio-designs-v1';
+const ACTIVE_DESIGN_KEY = 'factorio-active-design-v1';
+
+function loadDesigns(): SavedDesign[] {
+  try {
+    const raw = localStorage.getItem(DESIGNS_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch { /* ignore */ }
+  return [];
+}
+
+function saveDesigns(designs: SavedDesign[]) {
+  try {
+    localStorage.setItem(DESIGNS_KEY, JSON.stringify(designs));
+  } catch { /* ignore */ }
+}
+
+function loadActiveDesignId(): string | null {
+  try {
+    return localStorage.getItem(ACTIVE_DESIGN_KEY);
+  } catch { /* ignore */ }
+  return null;
+}
+
+function saveActiveDesignId(id: string | null) {
+  try {
+    if (id) localStorage.setItem(ACTIVE_DESIGN_KEY, id);
+    else localStorage.removeItem(ACTIVE_DESIGN_KEY);
+  } catch { /* ignore */ }
+}
+
+let designIdCounter = 0;
+function newDesignId(): string {
+  return `d${++designIdCounter}_${Date.now()}`;
+}
+
+export function useDesignManager(
+  state: GridState,
+  dispatch: React.Dispatch<GridAction>,
+  surfaceType: SurfaceType,
+  onSurfaceTypeChange: (s: SurfaceType) => void,
+) {
+  const [designs, setDesigns] = useState<SavedDesign[]>(loadDesigns);
+  const [activeDesignId, setActiveDesignId] = useState<string | null>(loadActiveDesignId);
+
+  // Persist designs list
+  useEffect(() => { saveDesigns(designs); }, [designs]);
+  useEffect(() => { saveActiveDesignId(activeDesignId); }, [activeDesignId]);
+
+  const saveCurrentDesign = useCallback((name?: string) => {
+    const now = Date.now();
+    if (activeDesignId) {
+      // Update existing design
+      setDesigns(prev => prev.map(d =>
+        d.id === activeDesignId
+          ? { ...d, name: name ?? d.name, placedEntities: { ...state.placedEntities }, surfaceType, updatedAt: now }
+          : d
+      ));
+    } else {
+      // Create new design
+      const id = newDesignId();
+      const design: SavedDesign = {
+        id,
+        name: name ?? `Design ${designs.length + 1}`,
+        placedEntities: { ...state.placedEntities },
+        surfaceType,
+        updatedAt: now,
+      };
+      setDesigns(prev => [...prev, design]);
+      setActiveDesignId(id);
+    }
+  }, [activeDesignId, state.placedEntities, surfaceType, designs.length]);
+
+  const loadDesign = useCallback((designId: string) => {
+    const design = designs.find(d => d.id === designId);
+    if (!design) return;
+    dispatch({ type: 'LOAD_STATE', placedEntities: design.placedEntities });
+    onSurfaceTypeChange(design.surfaceType);
+    setActiveDesignId(designId);
+  }, [designs, dispatch, onSurfaceTypeChange]);
+
+  const newDesign = useCallback(() => {
+    // Save current if it has entities and is linked to a design
+    dispatch({ type: 'CLEAR_ALL' });
+    setActiveDesignId(null);
+  }, [dispatch]);
+
+  const deleteDesign = useCallback((designId: string) => {
+    setDesigns(prev => prev.filter(d => d.id !== designId));
+    if (activeDesignId === designId) {
+      setActiveDesignId(null);
+    }
+  }, [activeDesignId]);
+
+  const renameDesign = useCallback((designId: string, newName: string) => {
+    setDesigns(prev => prev.map(d => d.id === designId ? { ...d, name: newName } : d));
+  }, []);
+
+  const activeDesignName = designs.find(d => d.id === activeDesignId)?.name ?? null;
+
+  return {
+    designs,
+    activeDesignId,
+    activeDesignName,
+    saveCurrentDesign,
+    loadDesign,
+    newDesign,
+    deleteDesign,
+    renameDesign,
+  };
+}
+
+// ─── Blueprint Library ───────────────────────────────────────────────────────
+
+const BLUEPRINTS_KEY = 'factorio-blueprints-v1';
+
+function loadBlueprints(): BlueprintEntry[] {
+  try {
+    const raw = localStorage.getItem(BLUEPRINTS_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch { /* ignore */ }
+  return [];
+}
+
+function saveBlueprints(blueprints: BlueprintEntry[]) {
+  try {
+    localStorage.setItem(BLUEPRINTS_KEY, JSON.stringify(blueprints));
+  } catch { /* ignore */ }
+}
+
+let bpIdCounter = 0;
+function newBpId(): string {
+  return `bp${++bpIdCounter}_${Date.now()}`;
+}
+
+export function useBlueprintLibrary(
+  state: GridState,
+  dispatch: React.Dispatch<GridAction>,
+) {
+  const [blueprints, setBlueprints] = useState<BlueprintEntry[]>(loadBlueprints);
+
+  useEffect(() => { saveBlueprints(blueprints); }, [blueprints]);
+
+  const saveSelectionAsBlueprint = useCallback((name: string) => {
+    if (state.selectedIds.size === 0) return;
+    const entities = [...state.selectedIds]
+      .map(id => state.placedEntities[id])
+      .filter(Boolean);
+    if (entities.length === 0) return;
+
+    // Normalize positions to start from 0,0
+    const minX = Math.min(...entities.map(e => e.x));
+    const minY = Math.min(...entities.map(e => e.y));
+    const normalized = entities.map(e => ({ ...e, x: e.x - minX, y: e.y - minY }));
+
+    const bp: BlueprintEntry = {
+      id: newBpId(),
+      name,
+      entities: normalized,
+      createdAt: Date.now(),
+    };
+    setBlueprints(prev => [...prev, bp]);
+  }, [state.selectedIds, state.placedEntities]);
+
+  const pasteBlueprint = useCallback((blueprintId: string) => {
+    const bp = blueprints.find(b => b.id === blueprintId);
+    if (!bp) return;
+    dispatch({ type: 'PASTE_BLUEPRINT', entities: bp.entities, x: 2, y: 2 });
+  }, [blueprints, dispatch]);
+
+  const deleteBlueprint = useCallback((blueprintId: string) => {
+    setBlueprints(prev => prev.filter(b => b.id !== blueprintId));
+  }, []);
+
+  const renameBlueprint = useCallback((blueprintId: string, newName: string) => {
+    setBlueprints(prev => prev.map(b => b.id === blueprintId ? { ...b, name: newName } : b));
+  }, []);
+
+  return {
+    blueprints,
+    saveSelectionAsBlueprint,
+    pasteBlueprint,
+    deleteBlueprint,
+    renameBlueprint,
+  };
 }

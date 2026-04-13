@@ -76,4 +76,23 @@ export type GridAction =
   | { type: 'ROTATE_SELECTION' }
   | { type: 'DELETE_SELECTION' }
   | { type: 'CLEAR_ALL' }
-  | { type: 'TOGGLE_UNDERGROUND_TYPE'; entityId: string };
+  | { type: 'TOGGLE_UNDERGROUND_TYPE'; entityId: string }
+  | { type: 'LOAD_STATE'; placedEntities: Record<string, PlacedEntity> }
+  | { type: 'PASTE_BLUEPRINT'; entities: PlacedEntity[]; x: number; y: number };
+
+// ─── Design Management ──────────────────────────────────────────────────────
+
+export interface SavedDesign {
+  id: string;
+  name: string;
+  placedEntities: Record<string, PlacedEntity>;
+  surfaceType: SurfaceType;
+  updatedAt: number;
+}
+
+export interface BlueprintEntry {
+  id: string;
+  name: string;
+  entities: PlacedEntity[];
+  createdAt: number;
+}

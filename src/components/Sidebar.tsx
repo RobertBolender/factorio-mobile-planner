@@ -34,14 +34,14 @@ export default function Sidebar({ selectedEntityTypeId, onSelectEntityType, isOp
   return (
     <div
       style={{
-        width: 260,
+        width: '100%',
         minWidth: 220,
         background: '#1e2028',
-        borderRight: '1px solid #2e3040',
         display: 'flex',
         flexDirection: 'column',
         flexShrink: 0,
         overflow: 'hidden',
+        flex: 1,
       }}
     >
       {/* Search */}
